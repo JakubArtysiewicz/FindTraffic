@@ -2,3 +2,5 @@ ultralytics
 opencv-python==4.10.0.84
 numpy==1.26.4
 matplotlib
+sqlalchemy
+psycopg2-binary

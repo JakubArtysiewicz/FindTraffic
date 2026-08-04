@@ -1,0 +1,4 @@
+Windows:
+    wsl
+docker
+botsort.yaml for YOLO adjustment

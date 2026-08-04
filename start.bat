@@ -33,6 +33,10 @@ echo =========================
 
 python venv_check.py
 
+echo Uruchamianie kontenerow...
+
+docker compose up -d
+
 echo =========================
 echo Uruchamianie YOLO
 echo =========================

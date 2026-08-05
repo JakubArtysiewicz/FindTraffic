@@ -1,6 +1,7 @@
 from ultralytics import YOLO
 from torchvision import transforms
 import cv2
+from redis_client import redis_client
 
 transform = transforms.Compose([
     transforms.ToPILImage(),
@@ -34,10 +35,6 @@ while True:
 
     # pobieranie ID
     boxes = results[0].boxes
-
-    cropping(boxes, frame)
-
-    print(boxes)
 
     if boxes.id is not None:
 

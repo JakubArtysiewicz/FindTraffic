@@ -31,16 +31,27 @@ echo =========================
 echo Sprawdzanie wersji...
 echo =========================
 
-python venv_check.py
+python -m settings.venv_check
 
+echo =========================
 echo Uruchamianie kontenerow...
-
-echo narazie chuj z docker compose up -d
-
-echo =========================
-echo Uruchamianie YOLO
 echo =========================
 
-python mainYOLOscript_test.py
+docker compose up -d
 
+echo =========================
+echo Uruchamianie kamer
+echo =========================
+
+start "" cmd /k "python -m cameras.main"
+
+echo =========================
+echo Uruchamianie yolo
+echo =========================
+
+start "" cmd /k "python -m yolo.worker"
+
+
+echo =========================
+echo Koniec
 pause

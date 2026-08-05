@@ -35,7 +35,7 @@ python venv_check.py
 
 echo Uruchamianie kontenerow...
 
-docker compose up -d
+echo narazie chuj z docker compose up -d
 
 echo =========================
 echo Uruchamianie YOLO

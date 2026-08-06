@@ -1,7 +1,8 @@
 from multiprocessing import Process
 
-from cameras.Camera import Camera
-from yolo.YoloDetector import YoloDetector
+from cameras.camera import Camera
+from yolo.yoloDetector import YoloDetector
+from apriltags.aprilDetector import AprilDetector
 
 import time
 from multiprocessing import shared_memory
@@ -43,7 +44,17 @@ def run_camera(camera_id, source):
     finally:
         camera.close()
 
-def run_detector(camera_id):
+def run_april_detector(camera_id):
+    detector = AprilDetector(
+        camera_id=camera_id,
+    )
+    try:
+        detector.run()
+
+    finally:
+        detector.close()
+
+def run_yolo_detector(camera_id):
 
     detector = YoloDetector(
         camera_id=camera_id,
@@ -70,16 +81,22 @@ if __name__ == "__main__":
         f"camera{camera_id}_buffer"
     ):
 
-        detector_process = Process(
-            target=run_detector,
+        yolo_detector_process = Process(
+            target=run_yolo_detector,
             args=(camera_id,)
         )
 
-        detector_process.start()
+        april_detector_process = Process(
+            target=run_april_detector,
+            args=(camera_id,)
+        )
 
+        yolo_detector_process.start()
+        april_detector_process.start()
 
         camera_process.join()
-        detector_process.join()
+        yolo_detector_process.join()
+        april_detector_process.join()
 
     else:
 

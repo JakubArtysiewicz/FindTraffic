@@ -40,18 +40,9 @@ echo =========================
 docker compose up -d
 
 echo =========================
-echo Uruchamianie kamer
+echo Uruchamianie
 echo =========================
 
-start "" cmd /k "python -m cameras.main"
+start "" cmd /k "python -m main"
 
-echo =========================
-echo Uruchamianie yolo
-echo =========================
-
-start "" cmd /k "python -m yolo.worker"
-
-
-echo =========================
-echo Koniec
 pause

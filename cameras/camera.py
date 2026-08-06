@@ -1,72 +1,149 @@
 import cv2
-from redis_client import redis_client
+import struct
+from multiprocessing import shared_memory
 import time
-import json
 
 
 class Camera:
+    HEADER_FORMAT = "QdQ"
+    HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
     def __init__(
         self,
         camera_id: int,
         source=0,
-        jpeg_quality=80,
-        stream_name="camera_stream",
+        buffer_size=20
     ):
         self.camera_id = camera_id
-        self.source = source
-        self.stream_name = stream_name
-        self.jpeg_quality = jpeg_quality
-
-        self.redis = redis_client
+        self.shm_name = f"camera{camera_id}_buffer"
+        self.buffer_size = buffer_size
         self.cap = cv2.VideoCapture(source)
+        self.cap.set(cv2.CAP_PROP_FPS, 15)
 
         if not self.cap.isOpened():
-            raise RuntimeError(f"Nie można otworzyć kamery {source}")
+            raise RuntimeError(
+                f"Nie można otworzyć kamery {source}"
+            )
+
+        ret, frame = self.cap.read()
+
+        if not ret:
+            raise RuntimeError(
+                "Nie udało się pobrać pierwszej klatki."
+            )
+
+        self.camera_height, self.camera_width, self.camera_channels = frame.shape
+
+        self.frame_size = (
+            self.camera_width *
+            self.camera_height *
+            self.camera_channels
+        )
+
+        self.slot_size = (
+            self.HEADER_SIZE +
+            self.frame_size
+        )
+
+        self.total_size = (
+            self.slot_size *
+            self.buffer_size
+        )
+
+        try:
+            print(
+                "Tworzę SHM",
+                self.shm_name,
+                flush=True
+            )
+            self.shm = shared_memory.SharedMemory(
+                name=self.shm_name,
+                create=True,
+                size=self.total_size
+            )
+
+        except FileExistsError:
+
+            old = shared_memory.SharedMemory(
+                name=self.shm_name
+            )
+
+            old.close()
+            old.unlink()
+
+
+            self.shm = shared_memory.SharedMemory(
+                name=self.shm_name,
+                create=True,
+                size=self.total_size
+            )
+
+        self.buffer = self.shm.buf
 
     def run(self):
-        print(f"Kamera {self.camera_id} uruchomiona.")
+
+        print(
+            f"Kamera {self.camera_id} uruchomiona."
+        )
+
+        write_index = 0
+        frame_id = 0
 
         while True:
+
             ret, frame = self.cap.read()
 
             if not ret:
-                time.sleep(0.05)
                 continue
 
-            success, encoded = cv2.imencode(
-                ".jpg",
-                frame,
-                [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality],
+            slot_offset = (
+                    write_index *
+                    self.slot_size
             )
 
-            if not success:
-                continue
+            version = frame_id * 2 + 1
 
-            metadata = {
-                "camera_id": self.camera_id,
-                "timestamp": time.time(),
-                "width": frame.shape[1],
-                "height": frame.shape[0],
-                "format": "jpg",
-            }
-
-            self.redis.xadd(
-                self.stream_name,
-                {
-                    "metadata": json.dumps(metadata),
-                    "frame": encoded.tobytes(),
-                },
-                maxlen=1000,          # maksymalnie 1000 klatek
-                approximate=True      # szybsze przycinanie
+            struct.pack_into(
+                self.HEADER_FORMAT,
+                self.buffer,
+                slot_offset,
+                version,
+                time.time(),
+                frame_id
             )
-            # cv2.imshow(
-            #     f"kamera nr: {self.camera_id}",
-            #     frame,
-            # )
-            #
-            # if cv2.waitKey(1) == ord("q"):
-            #     break
+            pixels_offset = (
+                    slot_offset +
+                    self.HEADER_SIZE
+            )
+
+            self.buffer[
+                pixels_offset:
+                pixels_offset + self.frame_size
+            ] = frame.reshape(-1)
+
+            version = frame_id * 2 + 2
+
+            struct.pack_into(
+                self.HEADER_FORMAT,
+                self.buffer,
+                slot_offset,
+                version,
+                time.time(),
+                frame_id
+            )
+
+            frame_id += 1
+
+            write_index = ( write_index + 1) % self.buffer_size
 
     def close(self):
-        self.cap.release()
-        # cv2.destroyAllWindows()
+        print(f"Zamykanie kamery {self.camera_id}")
+
+        if self.cap:
+            self.cap.release()
+
+        if self.shm:
+            self.shm.close()
+            try:
+                self.shm.unlink()
+            except FileNotFoundError:
+                pass

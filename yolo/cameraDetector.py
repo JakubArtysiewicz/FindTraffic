@@ -127,7 +127,10 @@ class Detector:
 
             results = self.model.track(
                 frame,
-                persist=True
+                persist=True,
+                classes=[0],
+                tracker="yolo/custombotsort.yaml",
+                conf=0.5
             )
 
             output = results[0].plot()

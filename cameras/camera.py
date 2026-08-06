@@ -17,7 +17,7 @@ class Camera:
         self.shm_name = f"camera{camera_id}_buffer"
         self.buffer_size = buffer_size
         self.cap = cv2.VideoCapture(source)
-        self.cap.set(cv2.CAP_PROP_FPS, 15)
+        self.cap.set(cv2.CAP_PROP_FPS, 30)
 
         if not self.cap.isOpened():
             raise RuntimeError(

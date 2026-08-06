@@ -1,7 +1,7 @@
 from multiprocessing import Process
 
-from cameras.camera import Camera
-from yolo.cameraDetector import Detector
+from cameras.Camera import Camera
+from yolo.YoloDetector import YoloDetector
 
 import time
 from multiprocessing import shared_memory
@@ -45,7 +45,7 @@ def run_camera(camera_id, source):
 
 def run_detector(camera_id):
 
-    detector = Detector(
+    detector = YoloDetector(
         camera_id=camera_id,
         model="yolo11n.pt"
     )

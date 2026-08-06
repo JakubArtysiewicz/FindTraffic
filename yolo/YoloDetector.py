@@ -7,7 +7,7 @@ from multiprocessing import shared_memory
 
 from ultralytics import YOLO
 
-class Detector:
+class YoloDetector:
 
     HEADER_FORMAT = "QdQ"
     HEADER_SIZE = struct.calcsize(HEADER_FORMAT)

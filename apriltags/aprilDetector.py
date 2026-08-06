@@ -164,6 +164,13 @@ class AprilDetector:
                     2
                 )
 
+                print(
+                    f"ID: {tag.tag_id}, "
+                    f"x={tag.center[0]:.1f}, "
+                    f"y={tag.center[1]:.1f}"
+                    ,flush=True
+                )
+
             cv2.imshow(
                 f"April camera {self.camera_id}",
                 output

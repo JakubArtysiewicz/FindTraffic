@@ -16,8 +16,31 @@ class Camera:
         self.camera_id = camera_id
         self.shm_name = f"camera{camera_id}_buffer"
         self.buffer_size = buffer_size
-        self.cap = cv2.VideoCapture(source)
-        self.cap.set(cv2.CAP_PROP_FPS, 30)
+        self.cap = None
+        self.source = source
+
+        while True:
+
+            self.cap = cv2.VideoCapture(
+                self.source,
+                cv2.CAP_DSHOW
+            )
+
+            self.cap.set(cv2.CAP_PROP_FPS, 30)
+
+            if not self.cap.isOpened():
+                print("Nie można otworzyć kamery, ponawiam...")
+                time.sleep(1)
+                continue
+
+            ret, frame = self.cap.read()
+
+            if ret:
+                break
+
+            print("Nie udało się pobrać pierwszej klatki, ponawiam...")
+            self.cap.release()
+            time.sleep(1)
 
         if not self.cap.isOpened():
             raise RuntimeError(

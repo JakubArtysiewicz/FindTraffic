@@ -1,5 +1,4 @@
 from multiprocessing import Process
-
 from cameras.camera import Camera
 from yolo.yoloDetector import YoloDetector
 from apriltags.aprilDetector import AprilDetector
@@ -7,8 +6,16 @@ from apriltags.aprilDetector import AprilDetector
 import time
 from multiprocessing import shared_memory
 
-camera_id = 0
-source = 0
+cameras = [
+    {
+        "id": 0,
+        "source": 0
+    },
+    {
+        "id": 2,
+        "source": "http://192.168.1.171:9999/video"
+    }
+]
 
 def wait_for_shared_memory(name, timeout=60):
 
@@ -22,6 +29,11 @@ def wait_for_shared_memory(name, timeout=60):
             )
 
             shm.close()
+
+            print(
+                f"SHM {name} gotowe"
+            )
+
             return True
 
         except FileNotFoundError:
@@ -44,16 +56,6 @@ def run_camera(camera_id, source):
     finally:
         camera.close()
 
-def run_april_detector(camera_id):
-    detector = AprilDetector(
-        camera_id=camera_id,
-    )
-    try:
-        detector.run()
-
-    finally:
-        detector.close()
-
 def run_yolo_detector(camera_id):
 
     detector = YoloDetector(
@@ -67,39 +69,84 @@ def run_yolo_detector(camera_id):
     finally:
         detector.close()
 
+def run_april_detector(camera_id):
+
+    detector = AprilDetector(
+        camera_id=camera_id
+    )
+
+    try:
+        detector.run()
+
+    finally:
+        detector.close()
 
 if __name__ == "__main__":
 
-    camera_process = Process(
-        target=run_camera,
-        args=(camera_id, source)
-    )
+    processes = []
 
-    camera_process.start()
+    for cam in cameras:
 
-    if wait_for_shared_memory(
-        f"camera{camera_id}_buffer"
-    ):
+        p = Process(
+            target=run_camera,
+            args=(
+                cam["id"],
+                cam["source"]
+            )
+        )
 
-        yolo_detector_process = Process(
+        p.start()
+
+        processes.append(p)
+
+    ready_cameras = []
+
+    for cam in cameras:
+
+        shm_name = (
+            f"camera{cam['id']}_buffer"
+        )
+
+        if wait_for_shared_memory(
+            shm_name
+        ):
+
+            ready_cameras.append(
+                cam["id"]
+            )
+
+        else:
+
+            print(
+                f"Kamera {cam['id']} nie utworzyła SHM"
+            )
+
+    for camera_id in ready_cameras:
+
+
+        yolo = Process(
             target=run_yolo_detector,
-            args=(camera_id,)
+            args=(
+                camera_id,
+            )
         )
 
-        april_detector_process = Process(
+
+        april = Process(
             target=run_april_detector,
-            args=(camera_id,)
+            args=(
+                camera_id,
+            )
         )
 
-        yolo_detector_process.start()
-        april_detector_process.start()
 
-        camera_process.join()
-        yolo_detector_process.join()
-        april_detector_process.join()
+        yolo.start()
+        april.start()
 
-    else:
 
-        print(
-            "Kamera nie utworzyła Shared Memory"
-        )
+        processes.append(yolo)
+        processes.append(april)
+
+    for p in processes:
+
+        p.join()

@@ -21,10 +21,15 @@ class Camera:
 
         while True:
 
-            self.cap = cv2.VideoCapture(
-                self.source,
-                cv2.CAP_DSHOW
-            )
+            if isinstance(self.source, str):
+                self.cap = cv2.VideoCapture(
+                    self.source
+                )
+            else:
+                self.cap = cv2.VideoCapture(
+                    self.source,
+                    cv2.CAP_DSHOW
+                )
 
             self.cap.set(cv2.CAP_PROP_FPS, 30)
 

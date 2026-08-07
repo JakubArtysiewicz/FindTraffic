@@ -1,6 +1,7 @@
 import cv2
 import os
 import time
+import keyboard
 
 from cameras.shmReader import ShmReader
 
@@ -41,8 +42,7 @@ class CalibrationCapture:
 
 
         self.image_id = 0
-
-
+        self.take_photo = False
 
     def save_image(self, frame):
 
@@ -75,6 +75,16 @@ class CalibrationCapture:
         )
 
 
+        keyboard.on_press_key(
+            f"{self.camera_id}",
+            lambda e: setattr(
+                self,
+                "take_photo",
+                True
+            )
+        )
+
+
         while True:
 
             data = self.reader.get_latest_frame()
@@ -87,9 +97,16 @@ class CalibrationCapture:
 
             frame, frame_id, timestamp = data
 
-
             self.reader.last_frame_id = frame_id
 
+
+            if self.take_photo:
+
+                self.save_image(
+                    frame
+                )
+
+                self.take_photo = False
 
 
             cv2.imshow(
@@ -98,18 +115,7 @@ class CalibrationCapture:
             )
 
 
-            key = cv2.waitKey(1) & 0xff
-
-
-            if key == ord("s"):
-
-                self.save_image(
-                    frame
-                )
-
-
-            if key == ord("q"):
-
+            if cv2.waitKey(1) & 0xff == ord("q"):
                 break
 
 
@@ -119,10 +125,6 @@ class CalibrationCapture:
 
 
     def close(self):
-
-        print(
-            f"Zamykanie kalibracji kamery {self.camera_id}"
-        )
 
         self.reader.close()
 

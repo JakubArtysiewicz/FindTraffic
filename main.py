@@ -132,29 +132,29 @@ if __name__ == "__main__":
 
     for camera_id in ready_cameras:
 
-
-        yolo = Process(
-            target=run_yolo_detector,
-            args=(
-                camera_id,
-            )
-        )
-
-
-        april = Process(
-            target=run_april_detector,
-            args=(
-                camera_id,
-            )
-        )
-
-
-        yolo.start()
-        april.start()
-
-
-        processes.append(yolo)
-        processes.append(april)
+        #
+        # yolo = Process(
+        #     target=run_yolo_detector,
+        #     args=(
+        #         camera_id,
+        #     )
+        # )
+        #
+        #
+        # april = Process(
+        #     target=run_april_detector,
+        #     args=(
+        #         camera_id,
+        #     )
+        # )
+        #
+        #
+        # yolo.start()
+        # april.start()
+        #
+        #
+        # processes.append(yolo)
+        # processes.append(april)
 
         calibration = Process(
             target=run_calibration,
@@ -170,5 +170,4 @@ if __name__ == "__main__":
         )
 
     for p in processes:
-
         p.join()

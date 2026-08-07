@@ -15,7 +15,7 @@ class YoloDetector:
     def __init__(
         self,
         camera_id: int,
-        model="yolo11n.pt",
+        pose_detector: False,
         buffer_size=20,
         width=640,
         height=480,
@@ -51,9 +51,11 @@ class YoloDetector:
 
         self.buffer = self.shm.buf
 
+        if pose_detector:
+            self.model = YOLO("yolo11n-pose.pt")
 
-        self.model = YOLO(model)
-
+        else:
+            self.model = YOLO("yolo11n.pt")
 
         self.last_frame_id = -1
 

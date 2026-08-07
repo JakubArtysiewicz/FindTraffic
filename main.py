@@ -11,10 +11,10 @@ cameras = [
         "id": 0,
         "source": 0
     },
-    {
-        "id": 2,
-        "source": "http://192.168.1.171:9999/video"
-    }
+    # {
+    #     "id": 2,
+    #     "source": "http://192.168.1.171:9999/video"
+    # }
 ]
 
 def wait_for_shared_memory(name, timeout=60):
@@ -60,7 +60,7 @@ def run_yolo_detector(camera_id):
 
     detector = YoloDetector(
         camera_id=camera_id,
-        model="yolo11n.pt"
+        pose_detector=False
     )
 
     try:

@@ -44,6 +44,10 @@ class ShmReader:
         self.shm = shared_memory.SharedMemory(
             name=f"camera{camera_id}_buffer"
         )
+        print(
+            "Łączę SHM:",
+            self.shm.name
+        )
 
 
         self.buffer = self.shm.buf

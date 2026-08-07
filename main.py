@@ -2,6 +2,7 @@ from multiprocessing import Process
 from cameras.camera import Camera
 from yolo.yoloDetector import YoloDetector
 from apriltags.aprilDetector import AprilDetector
+from calibration.calibrationCapture import CalibrationCapture
 
 import time
 from multiprocessing import shared_memory
@@ -11,10 +12,10 @@ cameras = [
         "id": 0,
         "source": 0
     },
-    # {
-    #     "id": 2,
-    #     "source": "http://192.168.1.171:9999/video"
-    # }
+    {
+        "id": 2,
+        "source": "http://192.168.1.171:9999/video"
+    }
 ]
 
 def wait_for_shared_memory(name, timeout=60):
@@ -55,6 +56,14 @@ def run_camera(camera_id, source):
 
     finally:
         camera.close()
+
+def run_calibration(camera_id):
+
+    calibration = CalibrationCapture(
+        camera_id
+    )
+
+    calibration.run()
 
 def run_yolo_detector(camera_id):
 
@@ -146,6 +155,19 @@ if __name__ == "__main__":
 
         processes.append(yolo)
         processes.append(april)
+
+        calibration = Process(
+            target=run_calibration,
+            args=(
+                camera_id,
+            )
+        )
+
+        calibration.start()
+
+        processes.append(
+            calibration
+        )
 
     for p in processes:
 

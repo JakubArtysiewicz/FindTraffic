@@ -2,8 +2,8 @@ import cv2
 import numpy as np
 
 
-CALIBRATION_FILE = "camera0_calibration.npz"
-IMAGE_FILE = "camera0/img_0.jpg"
+CALIBRATION_FILE = "camera2_calibration.npz"
+IMAGE_FILE = "camera2/img_2.jpg"
 
 
 data = np.load(

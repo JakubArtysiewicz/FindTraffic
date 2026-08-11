@@ -8,3 +8,5 @@ redis
 pupil-apriltags
 pyvista
 keyboard
+scipy==1.13.1
+torchreid==0.2.5

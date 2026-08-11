@@ -3,6 +3,7 @@ from cameras.camera import Camera
 from yolo.yoloDetector import YoloDetector
 from apriltags.aprilDetector import AprilDetector
 from calibration.calibrationCapture import CalibrationCapture
+from reId.reIdDetector import ReIDDetector
 
 import time
 from multiprocessing import shared_memory
@@ -12,10 +13,10 @@ cameras = [
         "id": 0,
         "source": 0
     },
-    {
-        "id": 2,
-        "source": "http://192.168.1.171:9999/video"
-    }
+    # {
+    #     "id": 2,
+    #     "source": "http://192.168.1.171:9999/video"
+    # }
 ]
 
 def wait_for_shared_memory(name, timeout=60):
@@ -43,6 +44,18 @@ def wait_for_shared_memory(name, timeout=60):
                 return False
 
             time.sleep(0.1)
+
+def run_reid_detector(camera_id):
+
+    detector = ReIDDetector(
+        camera_id=camera_id
+    )
+
+    try:
+        detector.run()
+
+    finally:
+        detector.close()
 
 def run_camera(camera_id, source):
 
@@ -132,42 +145,50 @@ if __name__ == "__main__":
 
     for camera_id in ready_cameras:
 
-        #
-        # yolo = Process(
-        #     target=run_yolo_detector,
-        #     args=(
-        #         camera_id,
-        #     )
-        # )
-        #
-        #
-        # april = Process(
-        #     target=run_april_detector,
-        #     args=(
-        #         camera_id,
-        #     )
-        # )
-        #
-        #
-        # yolo.start()
-        # april.start()
-        #
-        #
-        # processes.append(yolo)
-        # processes.append(april)
 
-        calibration = Process(
-            target=run_calibration,
+        yolo = Process(
+            target=run_yolo_detector,
             args=(
                 camera_id,
             )
         )
 
-        calibration.start()
 
-        processes.append(
-            calibration
+        april = Process(
+            target=run_april_detector,
+            args=(
+                camera_id,
+            )
         )
+
+
+        yolo.start()
+        april.start()
+
+        processes.append(yolo)
+        processes.append(april)
+
+        reid = Process(
+            target=run_reid_detector,
+            args=(
+                camera_id,
+            )
+        )
+        reid.start()
+        processes.append(reid)
+
+        # calibration = Process(
+        #     target=run_calibration,
+        #     args=(
+        #         camera_id,
+        #     )
+        # )
+        #
+        # calibration.start()
+        #
+        # processes.append(
+        #     calibration
+        # )
 
     for p in processes:
         p.join()

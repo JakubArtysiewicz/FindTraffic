@@ -65,20 +65,28 @@ class YoloDetector:
             output = results[0].plot()
 
             boxes = results[0].boxes
-            if boxes is not None:
+
+            if boxes.id is not None:
+
                 for i, box in enumerate(boxes.xyxy):
-                    x1, y1, x2, y2 = box.cpu().numpy()
-                    cx = int((x1 + x2) / 2)
-                    cy = int((y1 + y2) / 2)
-                    if boxes.id is not None:
-                        track_id = int(boxes.id[i].item())
-                    else:
-                        track_id = -1
+                    x1, y1, x2, y2 = map(
+                        int,
+                        box.cpu().numpy()
+                    )
+
+                    local_id = int(
+                        boxes.id[i].item()
+                    )
+
                     redis_client.hset(
-                        f"camera:{self.camera_id}:person:{track_id}",
+                        f"yolo:camera:{self.camera_id}",
                         mapping={
-                            "x": cx,
-                            "y": cy,
+                            "camera_id": self.camera_id,
+                            "local_id": local_id,
+                            "x1": x1,
+                            "y1": y1,
+                            "x2": x2,
+                            "y2": y2,
                             "timestamp": time.time()
                         }
                     )

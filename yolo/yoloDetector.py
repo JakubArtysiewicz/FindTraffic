@@ -3,6 +3,7 @@ import struct
 import time
 
 from cameras.shmReader import ShmReader
+from redis_client import redis_client
 
 from ultralytics import YOLO
 
@@ -63,6 +64,25 @@ class YoloDetector:
 
             output = results[0].plot()
 
+            boxes = results[0].boxes
+            if boxes is not None:
+                for i, box in enumerate(boxes.xyxy):
+                    x1, y1, x2, y2 = box.cpu().numpy()
+                    cx = int((x1 + x2) / 2)
+                    cy = int((y1 + y2) / 2)
+                    if boxes.id is not None:
+                        track_id = int(boxes.id[i].item())
+                    else:
+                        track_id = -1
+                    redis_client.hset(
+                        f"camera:{self.camera_id}:person:{track_id}",
+                        mapping={
+                            "x": cx,
+                            "y": cy,
+                            "timestamp": time.time()
+                        }
+                    )
+
             cv2.imshow(
                 f"yolo camera {self.camera_id}",
                 output
@@ -77,5 +97,5 @@ class YoloDetector:
         print(
             f"Zamykanie detektora kamery {self.camera_id}"
         )
-        self.shm.close()
+        self.reader.close()
         cv2.destroyAllWindows()

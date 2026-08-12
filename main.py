@@ -4,6 +4,7 @@ from yolo.yoloDetector import YoloDetector
 from apriltags.aprilDetector import AprilDetector
 from calibration.calibrationCapture import CalibrationCapture
 from reId.reIdDetector import ReIDDetector
+from reId.globalIdProcess import GlobalIdProcess
 
 import time
 from multiprocessing import shared_memory
@@ -13,10 +14,10 @@ cameras = [
         "id": 0,
         "source": 0
     },
-    # {
-    #     "id": 2,
-    #     "source": "http://192.168.1.171:9999/video"
-    # }
+    {
+        "id": 2,
+        "source": "http://192.168.1.171:9999/video"
+    }
 ]
 
 def wait_for_shared_memory(name, timeout=60):
@@ -103,6 +104,22 @@ def run_april_detector(camera_id):
     finally:
         detector.close()
 
+def run_global_id_process():
+
+    camera_ids = [
+        cam["id"]
+        for cam in cameras
+    ]
+
+    process = GlobalIdProcess(
+        camera_ids=camera_ids,
+        similarity_threshold=0.75,
+        max_embeddings=20,
+        max_person_age=30
+    )
+
+    process.run()
+
 if __name__ == "__main__":
 
     processes = []
@@ -140,8 +157,19 @@ if __name__ == "__main__":
         else:
 
             print(
-                f"Kamera {cam['id']} nie utworzyła SHM"
+                f"Kamera {cam['id']} "
+                f"nie utworzyła SHM"
             )
+
+    global_id = Process(
+        target=run_global_id_process
+    )
+
+    global_id.start()
+
+    processes.append(
+        global_id
+    )
 
     for camera_id in ready_cameras:
 
@@ -153,6 +181,11 @@ if __name__ == "__main__":
             )
         )
 
+        yolo.start()
+
+        processes.append(
+            yolo
+        )
 
         april = Process(
             target=run_april_detector,
@@ -161,12 +194,10 @@ if __name__ == "__main__":
             )
         )
 
-
-        yolo.start()
         april.start()
 
-        processes.append(yolo)
-        processes.append(april)
+        processes.append(
+            april)
 
         reid = Process(
             target=run_reid_detector,
@@ -175,20 +206,10 @@ if __name__ == "__main__":
             )
         )
         reid.start()
-        processes.append(reid)
 
-        # calibration = Process(
-        #     target=run_calibration,
-        #     args=(
-        #         camera_id,
-        #     )
-        # )
-        #
-        # calibration.start()
-        #
-        # processes.append(
-        #     calibration
-        # )
+        processes.append(
+            reid
+        )
 
     for p in processes:
         p.join()

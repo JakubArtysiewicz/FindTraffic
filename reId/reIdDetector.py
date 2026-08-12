@@ -22,6 +22,10 @@ class ReIDDetector:
     ):
         self.camera_id = camera_id
 
+        self.last_embedding_time = {}
+
+        self.embedding_interval = 0.5
+
         self.reader = ShmReader(
             camera_id,
             buffer_size=buffer_size,
@@ -184,17 +188,22 @@ class ReIDDetector:
                     x1:x2
                 ]
 
-                print(
-                    f"[REID {self.camera_id}] "
-                    f"local_id={local_id}, "
-                    f"crop={person.shape}"
+                now = time.time()
+
+                last_time = self.last_embedding_time.get(
+                    local_id,
+                    0
                 )
+
+                if now - last_time < self.embedding_interval:
+                    continue
+
+                self.last_embedding_time[local_id] = now
 
                 embedding = self.get_embedding(
                     person
                 )
 
-                print(embedding)
 
                 if embedding is None:
                     print(
@@ -204,13 +213,15 @@ class ReIDDetector:
 
                     continue
 
-                redis_client.hset(
+                redis_client.xadd(
                     f"reid:camera:{self.camera_id}",
-                    mapping={
-                        "camera_id": self.camera_id,
-                        "local_id": local_id,
-                        "embedding": embedding.tobytes(),
-                        "timestamp": time.time()
+                    {
+                        "camera_id": str(self.camera_id),
+                        "local_id": str(local_id),
+                        "embedding": embedding.astype(
+                            np.float32
+                        ).tobytes(),
+                        "timestamp": str(time.time())
                     }
                 )
             time.sleep(0.1)
